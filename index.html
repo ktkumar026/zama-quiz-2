@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Zama — Quiz</title>
+  <style>
+    :root{
+      --bg:#fff9e6; /* pale yellow */
+      --accent:#ffd54f; /* yellow accent */
+      --accent-2:#ffb300; /* darker yellow */
+      --muted:#6b6b6b;
+      --card:#fffef8;
+      --success:#38a169;
+      --danger:#e53e3e;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    }
+    *{box-sizing:border-box}
+    body{margin:0;background:linear-gradient(180deg,var(--bg),#fff);color:#111}
+    header{background:var(--accent);padding:28px 18px;display:flex;align-items:center;gap:16px;border-bottom:4px solid var(--accent-2)}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,var(--accent-2),#ffd740);display:flex;align-items:center;justify-content:center;font-weight:700;color:#fff;font-size:18px;box-shadow:0 6px 18px rgba(255,181,0,0.16)}
+    .title{font-size:20px;font-weight:700}
+    .subtitle{font-size:13px;color:var(--muted)}
+
+    main{max-width:880px;margin:28px auto;padding:18px}
+    .card{background:var(--card);border-radius:16px;padding:22px;box-shadow:0 8px 30px rgba(34,34,34,0.06)}
+
+    .question-meta{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+    .progress{height:10px;background:#fff;border-radius:10px;overflow:hidden;width:60%}
+    .progress > i{display:block;height:100%;background:linear-gradient(90deg,var(--accent-2),var(--accent));width:0}
+
+    .q{font-size:18px;font-weight:600;margin:12px 0}
+    .options{display:grid;gap:10px;margin-top:8px}
+    .option{border:2px solid transparent;padding:12px;border-radius:10px;cursor:pointer;background:#fff;display:flex;align-items:center;gap:12px}
+    .option input{accent-color:var(--accent-2)}
+    .option:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(0,0,0,0.04)}
+
+    .controls{display:flex;justify-content:space-between;align-items:center;margin-top:18px}
+    .btn{background:var(--accent-2);border:none;padding:10px 14px;border-radius:10px;color:white;font-weight:700;cursor:pointer}
+    .btn.ghost{background:transparent;border:2px solid rgba(0,0,0,0.06);color:var(--muted);font-weight:600}
+
+    .result{padding:18px;border-radius:12px;margin-top:16px}
+    .result.good{background:rgba(56,161,105,0.08);border:1px solid rgba(56,161,105,0.12);color:var(--success)}
+    .result.bad{background:rgba(229,62,62,0.06);border:1px solid rgba(229,62,62,0.12);color:var(--danger)}
+
+    footer{max-width:880px;margin:18px auto;text-align:center;color:var(--muted);font-size:13px}
+
+    /* small screens */
+    @media (max-width:520px){
+      .title{font-size:17px}
+      .logo{width:48px;height:48px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">ZA</div>
+    <div>
+      <div class="title">Zama — Quick Quiz</div>
+      <div class="subtitle">10 questions • 4 options each • Yellow theme</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="card" id="quiz-card">
+      <div class="question-meta">
+        <div>Question <span id="q-number">1</span> / 10</div>
+        <div style="display:flex;gap:12px;align-items:center">
+          <div class="progress" aria-hidden><i id="progress-bar"></i></div>
+          <div id="timer" style="font-size:13px;color:var(--muted)"></div>
+        </div>
+      </div>
+
+      <div>
+        <div class="q" id="question-text">Loading question...</div>
+        <form id="options-form" class="options" role="radiogroup" aria-labelledby="question-text"></form>
+      </div>
+
+      <div class="controls">
+        <div>
+          <button class="btn ghost" id="prev-btn" disabled>Previous</button>
+          <button class="btn ghost" id="next-btn">Next</button>
+        </div>
+        <div>
+          <button class="btn" id="submit-btn">Submit Quiz</button>
+        </div>
+      </div>
+
+      <div id="result" class="result" style="display:none"></div>
+    </div>
+  </main>
+
+  <footer>Project: <strong>Zama</strong> • Built for quick classroom-style quizzes</footer>
+
+  <script>
+    const quiz = [
+      {q:"What is the primary network on which apps & infrastructure live in the Zama ecosystem?",options:["Mainnet","Private Testnet","Zama Public Testnet","Ethereum Layer-2"],answer:2},
+      {q:"Which of the following is a featured project in the Zama ecosystem that functions as a stablecoin?",options:["deBerry’s","Zaïffer","tGBP","Coffhee"],answer:2},
+      {q:"What does Zaïffer aim to provide?",options:["A stablecoin pegged to USD","A privacy-preserving DeFi system using EVM tokens","An auction house","A decentralized exchange for NFTs"],answer:1},
+      {q:"What is deBerry’s in the Zama ecosystem described as?",options:["A stablecoin","A dapp auction house","A decentralized exchange","An identity protocol"],answer:1},
+      {q:"Which of these is listed under “Libraries” on the Zama ecosystem page?",options:["TensorFlow","Concrete","PyTorch","OpenZeppelin"],answer:1},
+      {q:"What kind of support does the “Developer Program” promise in the ecosystem?",options:["Marketing support only","Only code reviews","Premium support, training, funding & resources, marketing & recognition","Only funding"],answer:2},
+      {q:"Which of these is not explicitly listed under “Featured projects” on the Zama ecosystem page?",options:["Galactica","Mind Network","Bitcoin","Fhenix"],answer:2},
+      {q:"What is Coffhee in Zama’s ecosystem?",options:["A stablecoin","An encrypted DEX for confidential ERC-20 tokens","An identity service","A lending protocol"],answer:1},
+      {q:"Which partner is working together with Zama to standardize a Confidential ERC-20?",options:["Conduit","Open Zeppelin","Shiba Inu","Mind Network"],answer:1},
+      {q:"What is the purpose of “Submit your app" on the ecosystem page?",options:["To request funding","To become a Zama investor","To get your dapp listed in the Zama ecosystem","To stake ZAMA tokens"],answer:2}
+    ];
+
+    let current = 0;
+    const answers = Array(quiz.length).fill(null);
+    const qNumber = document.getElementById('q-number');
+    const qText = document.getElementById('question-text');
+    const optionsForm = document.getElementById('options-form');
+    const prevBtn = document.getElementById('prev-btn');
+    const nextBtn = document.getElementById('next-btn');
+    const submitBtn = document.getElementById('submit-btn');
+    const resultBox = document.getElementById('result');
+    const progressBar = document.getElementById('progress-bar');
+    const timerEl = document.getElementById('timer');
+
+    function renderQuestion(index){
+      const item = quiz[index];
+      qNumber.textContent = index+1;
+      qText.textContent = item.q;
+      optionsForm.innerHTML = '';
+      item.options.forEach((opt,i)=>{
+        const id = `opt-${index}-${i}`;
+        const label = document.createElement('label');
+        label.className = 'option';
+        label.setAttribute('for', id);
+        label.innerHTML = `\n          <input type="radio" name="option" id="${id}" value="${i}" ${answers[index]===i? 'checked' : ''} />\n          <div style=\"flex:1\"> <div style=\"font-weight:600\">${String.fromCharCode(65+i)}. ${opt}</div></div>`;
+        label.addEventListener('click', ()=>{
+          // clicking label will select radio automatically; store selection
+          answers[index] = i;
+        });
+        optionsForm.appendChild(label);
+      });
+
+      prevBtn.disabled = index===0;
+      nextBtn.disabled = index===quiz.length-1;
+      // update progress
+      const pct = Math.round(((index)/quiz.length)*100);
+      progressBar.style.width = pct + '%';
+    }
+
+    prevBtn.addEventListener('click', (e)=>{e.preventDefault(); if(current>0){current--; renderQuestion(current);} });
+    nextBtn.addEventListener('click', (e)=>{e.preventDefault(); if(current<quiz.length-1){current++; renderQuestion(current);} });
+
+    optionsForm.addEventListener('change', (e)=>{
+      const val = parseInt(e.target.value,10);
+      answers[current] = val;
+    });
+
+    submitBtn.addEventListener('click', (e)=>{
+      e.preventDefault();
+      // if any unanswered, ask to confirm
+      const unanswered = answers.reduce((acc,v,i)=> v===null? acc.concat(i+1):acc, []);
+      if(unanswered.length>0){
+        if(!confirm(`You have not answered question(s): ${unanswered.join(', ')}. Submit anyway?`)) return;
+      }
+
+      let score = 0;
+      quiz.forEach((q,i)=>{ if(answers[i]===q.answer) score++; });
+
+      resultBox.style.display = 'block';
+      resultBox.className = 'result ' + (score >= Math.ceil(quiz.length*0.6) ? 'good' : 'bad');
+      resultBox.innerHTML = `<strong>Your score: ${score} / ${quiz.length}</strong><div style="margin-top:8px;font-size:14px;color:var(--muted)">` +
+        `${Math.round((score/quiz.length)*100)}% correct` + `</div>` + renderReview();
+
+      // scroll to result smoothly
+      resultBox.scrollIntoView({behavior:'smooth',block:'center'});
+    });
+
+    function renderReview(){
+      let html = '<ol style="margin-top:12px;padding-left:18px">';
+      quiz.forEach((q,i)=>{
+        const user = answers[i];
+        const correct = q.answer;
+        html += `<li style="margin-bottom:8px"><div style=\"font-weight:600;\">${q.q}</div>`;
+        html += '<div style="margin-top:6px">';
+        q.options.forEach((opt,oi)=>{
+          const marker = oi===correct ? '✔' : (oi===user ? '✖' : '');
+          const style = oi===correct? 'font-weight:700' : (oi===user? 'opacity:0.85' : 'color:var(--muted)');
+          html += `<div style=\"padding:6px 8px;border-radius:8px;margin-top:6px;background:#fff;display:flex;justify-content:space-between;align-items:center\">`+
+                  `<div style=\"${style}\">${String.fromCharCode(65+oi)}. ${opt}</div>`+
+                  `<div style=\"font-size:13px;color:var(--muted)\">${marker}</div>`+
+                  `</div>`;
+        });
+        html += '</div></li>';
+      });
+      html += '</ol>';
+      return html;
+    }
+
+    // quick keyboard support
+    document.addEventListener('keydown', (e)=>{
+      if(e.key === 'ArrowRight') nextBtn.click();
+      if(e.key === 'ArrowLeft') prevBtn.click();
+      if(['1','2','3','4'].includes(e.key)){
+        const idx = parseInt(e.key,10)-1;
+        const radio = document.querySelector(`#opt-${current}-${idx}`);
+        if(radio){ radio.checked = true; answers[current]=idx; }
+      }
+    });
+
+    // Render first question
+    renderQuestion(0);
+
+    // simple per-question timer (optional) — shows elapsed time
+    let startTime = Date.now();
+    setInterval(()=>{
+      const s = Math.floor((Date.now()-startTime)/1000);
+      const mm = String(Math.floor(s/60)).padStart(2,'0');
+      const ss = String(s%60).padStart(2,'0');
+      timerEl.textContent = `${mm}:${ss}`;
+    }, 500);
+  </script>
+</body>
+</html>
